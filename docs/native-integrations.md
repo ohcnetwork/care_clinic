@@ -1507,6 +1507,23 @@ detach so the image is not intentionally left mounted. Downloaded media is
 removed on return. It then launches Rancher Desktop with
 `open -a "/Applications/Rancher Desktop.app"` and waits for readiness.
 
+**Older Rancher Desktop found during setup**
+
+On macOS and Windows, until `SetupDone` is set, `App.DockerStatus` reads the
+installed version from `rdctl version` and, when it is older than
+`RANCHER_VERSION`, reports Docker as not ready even if it answers. `App.DockerPlan`
+then offers **Update Rancher Desktop**, which runs the ordinary install after
+quitting a running Rancher Desktop with `rdctl shutdown`: the DMG copy replaces
+the app bundle, and the MSI upgrades in place. `RetrySetup` refuses with the same
+message, so an unfinished setup is not retried on the old engine. Rancher
+Desktop 1.24.0 is why: on Windows it stops answering Docker about a minute after
+each start (rancher-sandbox/rancher-desktop#10739), which broke setup partway
+through image builds. A version that cannot be read never blocks setup, and
+neither does a per-user Windows install under `%LOCALAPPDATA%`, which the
+elevated MSI would install beside rather than replace. Finished clinics are left
+on their installed version, because replacing the engine would stop a running
+clinic.
+
 **Windows Docker**
 
 WSL 2 is checked and installed as its own prerequisite in

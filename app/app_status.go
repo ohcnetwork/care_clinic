@@ -59,7 +59,13 @@ func (a *App) GetState() (state AppState, err error) {
 	}, nil
 }
 
-func (a *App) DockerStatus() prereq.Status   { return prereq.DockerCheck(a.engine().Runner()) }
+func (a *App) DockerStatus() prereq.Status {
+	if have := a.setupRancherOutdated(); have != "" {
+		return a.provisioner().RancherOutdatedStatus(have)
+	}
+	return prereq.DockerCheck(a.engine().Runner())
+}
+
 func (a *App) GitStatus() prereq.Status      { return prereq.GitCheck(a.engine().Runner()) }
 func (a *App) RancherDesktopInstalled() bool { return prereq.RancherDesktopInstalled() }
 func (a *App) ClinicHealth() health.Health   { return health.Ping() }
@@ -94,8 +100,24 @@ func (a *App) InstallWSL() (string, error) {
 	return result, err
 }
 
-func (a *App) DockerPlan() prereq.ToolPlan { return a.provisioner().DockerPlan() }
-func (a *App) GitPlan() prereq.ToolPlan    { return a.provisioner().GitPlan() }
+func (a *App) DockerPlan() prereq.ToolPlan {
+	if have := a.setupRancherOutdated(); have != "" {
+		return a.provisioner().RancherUpdatePlan(have)
+	}
+	return a.provisioner().DockerPlan()
+}
+
+// setupRancherOutdated returns the installed Rancher Desktop version when it is
+// older than the pinned one and this computer is still being set up. Only setup
+// upgrades it: once a clinic runs, replacing its engine would stop the clinic.
+func (a *App) setupRancherOutdated() string {
+	if a.loadConfig().SetupDone {
+		return ""
+	}
+	return a.provisioner().RancherOutdated()
+}
+
+func (a *App) GitPlan() prereq.ToolPlan { return a.provisioner().GitPlan() }
 
 func (a *App) RancherDownloadInfo() (info prereq.DownloadInfo, err error) {
 	defer a.logError(&err)
