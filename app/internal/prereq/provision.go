@@ -157,6 +157,9 @@ func (pr *Provisioner) GitPlan() ToolPlan {
 
 func (pr *Provisioner) InstallDocker() (string, error) {
 	var err error
+	if (runtime.GOOS == "darwin" || runtime.GOOS == "windows") && rancherDesktopInstalled() {
+		pr.stopRancherForUpdate()
+	}
 	switch runtime.GOOS {
 	case "darwin":
 		err = pr.installDockerDarwin()

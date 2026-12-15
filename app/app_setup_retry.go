@@ -64,6 +64,10 @@ func (a *App) validateSetupRetry() error {
 	if cfg != a.setupAttempt.config {
 		return errors.New("the saved setup changed; return to setup before trying again")
 	}
+	if have := a.setupRancherOutdated(); have != "" {
+		return fmt.Errorf("%s Return to setup and choose Update Rancher Desktop before trying again",
+			a.provisioner().RancherOutdatedStatus(have).Message)
+	}
 	recovery := setupRecoveryStatus(cfg)
 	if !recovery.BackupVerified || !recovery.CodesSaved || recovery.CodesProblem != "" {
 		return errors.New("the saved recovery files are unavailable or changed; reconnect their location before trying again")

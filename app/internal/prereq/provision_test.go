@@ -181,3 +181,43 @@ func TestDockerWaitDoesNotRelaunchAReadyEngine(t *testing.T) {
 		}
 	})
 }
+
+func TestRancherVersionComesFromRdctl(t *testing.T) {
+	out := []byte("rdctl client version: 1.24.0, targeting server version: v1\n")
+	if got := parseRancherVersion(out); got != "1.24.0" {
+		t.Fatalf("got %q", got)
+	}
+	if got := parseRancherVersion([]byte("unknown")); got != "" {
+		t.Fatalf("got %q from output with no version", got)
+	}
+}
+
+func TestOnlyAnOlderRancherNeedsUpdating(t *testing.T) {
+	for _, tc := range []struct {
+		have, want string
+		older      bool
+	}{
+		{"1.24.0", "1.25.0", true},
+		{"1.9.9", "1.25.0", true},
+		{"1.25.0", "1.25.0", false},
+		{"1.26.1", "1.25.0", false},
+		{"2.0.0", "1.25.0", false},
+		{"", "1.25.0", false},
+		{"1.24.0", "", false},
+	} {
+		if got := versionOlder(tc.have, tc.want); got != tc.older {
+			t.Errorf("versionOlder(%q, %q) = %v, want %v", tc.have, tc.want, got, tc.older)
+		}
+	}
+}
+
+func TestPerUserRancherIsNotForcedToUpdate(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("LOCALAPPDATA", base)
+	if !perUserRancher(filepath.Join(base, "Programs", "Rancher Desktop", "Rancher Desktop.exe")) {
+		t.Fatal("an install under LOCALAPPDATA must count as per-user")
+	}
+	if perUserRancher(filepath.Join(filepath.Dir(base), "Program Files", "Rancher Desktop", "Rancher Desktop.exe")) {
+		t.Fatal("a machine-wide install must not count as per-user")
+	}
+}
